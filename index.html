@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Rack Trainer</title><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#043f80">
+<style>body{margin:0;min-height:100vh;background:#043f80;color:#fff;font:18px/1.5 -apple-system,system-ui,sans-serif;display:grid;place-items:center;padding:24px;box-sizing:border-box}form{max-width:380px;width:100%}h1{font-size:34px;margin:0 0 8px}label{display:block;margin:20px 0 6px}input,button{width:100%;box-sizing:border-box;font:inherit;min-height:52px;border:0;border-radius:6px;padding:10px 14px}button{margin-top:12px;background:#ef6a1f;color:#1b0c02;font-weight:700}[hidden]{display:none}</style></head>
+<body><form id="f" hidden><h1>Rack Trainer</h1><p>Enter the passcode once. After that, it opens by itself, also without internet.</p><label for="p">Passcode</label><input id="p" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button id="b">Open</button><p id="m" role="alert"></p></form>
+<script>
+(async()=>{const K='rt-key-57eea30553',$=i=>document.getElementById(i),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),salt=un('hIFynXqs/fAAkwyQECmXVw=='),iv=un('I+PCdbcHhIOhg4c6');
+const ready=('serviceWorker'in navigator)?navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).catch(()=>null):Promise.resolve(null);
+let ct=null;const load=async()=>ct||(ct=await(await fetch('app.bin')).arrayBuffer());
+const open=async raw=>{const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);const t=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},k,await load()));
+ const h='<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#043f80"><meta name="robots" content="noindex">';
+ document.open();document.write(t.replace('<!--HEAD-->',()=>h));document.close()};
+let s=null;try{s=localStorage.getItem(K)}catch(e){}
+if(s){try{await open(un(s));return}catch(e){$('m').textContent='Could not open the saved copy. Check the internet once and enter the passcode again.'}}
+$('f').hidden=false;
+$('f').onsubmit=async e=>{e.preventDefault();$('b').disabled=true;$('m').textContent='Opening...';
+ try{const b=await crypto.subtle.importKey('raw',new TextEncoder().encode($('p').value.trim().toLowerCase().replace(/\s+/g,' ')),'PBKDF2',false,['deriveBits']);
+ const raw=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},b,256));await load();await ready;
+ const keep=btoa(String.fromCharCode(...raw));const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);await crypto.subtle.decrypt({name:'AES-GCM',iv},k,ct);try{localStorage.setItem(K,keep)}catch(e){}await open(raw)}
+ catch(x){$('b').disabled=false;$('m').textContent=x.name==='OperationError'?'That passcode is not right.':'Could not load. Check the internet and try again.'}}})();
+</script></body></html>
